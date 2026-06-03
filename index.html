@@ -1,0 +1,756 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🚐 Mshila Uber Transport Services</title>
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Nunito:wght@400;600;700;800;900&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --saffron:#f59e0b;--saffron-dark:#d97706;--coast:#0ea5e9;--coast-dark:#0284c7;
+  --earth:#7c3aed;--green:#16a34a;--red:#dc2626;--ink:#0f172a;--ink2:#1e293b;
+  --slate:#334155;--muted:#64748b;--border:#e2e8f0;--paper:#f8fafc;--white:#ffffff;
+  --font:'Nunito',sans-serif;--display:'Righteous',cursive;--mono:'JetBrains Mono',monospace;
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--font);background:var(--paper);color:var(--ink);overflow-x:hidden}
+.marquee-bar{background:linear-gradient(90deg,var(--saffron),var(--coast),var(--earth),var(--green),var(--saffron));background-size:300% 100%;animation:gradShift 4s linear infinite;padding:10px 0;overflow:hidden;}
+@keyframes gradShift{0%{background-position:0%}100%{background-position:300%}}
+.marquee-inner{display:flex;white-space:nowrap;animation:marqueeScroll 28s linear infinite;}
+.marquee-inner span{font-family:var(--display);font-size:1.05rem;color:#fff;letter-spacing:0.06em;padding:0 60px;text-shadow:0 2px 8px rgba(0,0,0,0.3);}
+@keyframes marqueeScroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+nav{background:var(--ink);padding:0 40px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:1000;box-shadow:0 4px 24px rgba(0,0,0,0.3);height:68px;}
+.nav-logo{font-family:var(--display);font-size:1.3rem;color:var(--saffron);display:flex;align-items:center;gap:10px;}
+.nav-logo small{color:rgba(255,255,255,0.6);font-size:0.78rem;font-family:var(--font);font-weight:600;}
+.nav-links{display:flex;gap:4px;align-items:center;}
+.nav-links a{color:rgba(255,255,255,0.7);font-size:0.83rem;font-weight:700;padding:8px 12px;border-radius:8px;cursor:pointer;transition:all 0.2s;text-decoration:none;}
+.nav-links a:hover{background:rgba(245,158,11,0.15);color:var(--saffron);}
+.nav-cta{background:var(--saffron)!important;color:var(--ink)!important;border-radius:10px!important;padding:9px 20px!important;font-weight:900!important;}
+.nav-cta:hover{background:var(--saffron-dark)!important;}
+.hero{min-height:92vh;background:linear-gradient(135deg,rgba(15,23,42,0.95) 0%,rgba(15,23,42,0.7) 50%,rgba(14,165,233,0.25) 100%),url('https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=1600&q=80') center/cover no-repeat;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:60px 40px;position:relative;overflow:hidden;}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 70% 30%,rgba(245,158,11,0.12),transparent 60%);}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);color:var(--saffron);padding:8px 20px;border-radius:999px;font-size:0.8rem;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;margin-bottom:24px;position:relative;}
+.hero h1{font-family:var(--display);font-size:clamp(2.5rem,7vw,5rem);color:#fff;line-height:1.05;margin-bottom:16px;position:relative;}
+.hero h1 em{color:var(--saffron);font-style:normal;}
+.hero p{font-size:1.1rem;color:rgba(255,255,255,0.65);max-width:560px;line-height:1.7;margin-bottom:40px;position:relative;}
+.hero-btns{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;position:relative;}
+.btn{padding:14px 32px;border-radius:14px;font-family:var(--font);font-size:0.95rem;font-weight:800;cursor:pointer;border:none;transition:all 0.2s;text-decoration:none;display:inline-flex;align-items:center;gap:8px;}
+.btn-primary{background:var(--saffron);color:var(--ink);}
+.btn-primary:hover{background:var(--saffron-dark);transform:translateY(-2px);box-shadow:0 8px 24px rgba(245,158,11,0.4);}
+.btn-outline{background:transparent;color:#fff;border:2px solid rgba(255,255,255,0.35);}
+.btn-outline:hover{border-color:var(--saffron);color:var(--saffron);}
+.hero-stats{display:flex;gap:48px;margin-top:60px;position:relative;flex-wrap:wrap;justify-content:center;}
+.hero-stat-num{font-family:var(--display);font-size:2.2rem;color:var(--saffron);}
+.hero-stat-label{font-size:0.78rem;color:rgba(255,255,255,0.5);font-weight:700;letter-spacing:0.08em;text-transform:uppercase;margin-top:4px;}
+section{padding:80px 40px;}
+.section-header{text-align:center;margin-bottom:56px;}
+.section-tag{display:inline-block;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);color:var(--saffron-dark);font-size:0.72rem;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;padding:5px 14px;border-radius:999px;margin-bottom:14px;}
+.section-title{font-family:var(--display);font-size:clamp(1.8rem,4vw,2.8rem);color:var(--ink);margin-bottom:12px;}
+.section-sub{font-size:1rem;color:var(--muted);max-width:580px;margin:0 auto;line-height:1.7;}
+#routes{background:var(--white);}
+.routes-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:20px;max-width:1200px;margin:0 auto;}
+.route-card{background:var(--paper);border:1px solid var(--border);border-radius:20px;padding:24px;cursor:pointer;transition:all 0.25s;position:relative;overflow:hidden;}
+.route-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--saffron),var(--coast));}
+.route-card:hover{transform:translateY(-6px);box-shadow:0 20px 60px rgba(0,0,0,0.1);border-color:var(--saffron);}
+.route-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;}
+.route-cities{font-family:var(--display);font-size:1rem;color:var(--ink);}
+.route-cities span{color:var(--saffron);}
+.route-price{background:var(--saffron);color:var(--ink);font-family:var(--mono);font-size:0.95rem;font-weight:700;padding:5px 12px;border-radius:9px;}
+.route-meta{display:flex;gap:14px;font-size:0.8rem;color:var(--muted);margin-bottom:16px;}
+.btn-book-route{width:100%;padding:11px;background:var(--ink);color:#fff;border:none;border-radius:11px;font-family:var(--font);font-size:0.88rem;font-weight:800;cursor:pointer;transition:all 0.2s;}
+.btn-book-route:hover{background:var(--saffron);color:var(--ink);}
+#booking{background:linear-gradient(135deg,var(--ink) 0%,var(--ink2) 100%);}
+.booking-wrap{max-width:680px;margin:0 auto;}
+.booking-card{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:44px;backdrop-filter:blur(20px);}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px;}
+.form-group{display:flex;flex-direction:column;gap:7px;}
+.form-label{font-size:0.78rem;font-weight:800;color:rgba(255,255,255,0.55);letter-spacing:0.08em;text-transform:uppercase;}
+.form-input,.form-select{padding:13px 16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:11px;color:#fff;font-family:var(--font);font-size:0.92rem;outline:none;transition:border-color 0.2s,box-shadow 0.2s;}
+.form-input::placeholder{color:rgba(255,255,255,0.3);}
+.form-input:focus,.form-select:focus{border-color:var(--saffron);box-shadow:0 0 0 3px rgba(245,158,11,0.2);}
+.form-select option{background:var(--ink2);}
+.price-preview{background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.3);border-radius:14px;padding:18px 22px;margin-bottom:18px;display:none;}
+.price-preview.show{display:block;}
+.price-preview-label{font-size:0.75rem;color:rgba(255,255,255,0.5);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;}
+.price-preview-amount{font-family:var(--display);font-size:2rem;color:var(--saffron);margin-top:4px;}
+.btn-submit{width:100%;padding:15px;background:var(--saffron);color:var(--ink);border:none;border-radius:13px;font-family:var(--font);font-size:1rem;font-weight:900;cursor:pointer;transition:all 0.2s;margin-top:4px;}
+.btn-submit:hover{background:var(--saffron-dark);transform:translateY(-2px);box-shadow:0 8px 32px rgba(245,158,11,0.4);}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(4px);padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--white);border-radius:24px;padding:44px 38px;max-width:480px;width:100%;text-align:center;box-shadow:0 40px 120px rgba(0,0,0,0.4);animation:modalPop 0.3s cubic-bezier(0.34,1.56,0.64,1);}
+@keyframes modalPop{from{transform:scale(0.85);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-icon{font-size:3.2rem;margin-bottom:14px;}
+.modal h2{font-family:var(--display);font-size:1.55rem;color:var(--ink);margin-bottom:8px;}
+.modal p{font-size:0.92rem;color:var(--muted);line-height:1.7;margin-bottom:22px;}
+.modal-amount{background:var(--paper);border:2px solid var(--saffron);border-radius:14px;padding:18px;margin-bottom:24px;}
+.modal-amount-label{font-size:0.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;}
+.modal-amount-value{font-family:var(--display);font-size:2.2rem;color:var(--ink);margin-top:5px;}
+.modal-methods{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:24px;}
+.pay-method{padding:14px;border:2px solid var(--border);border-radius:13px;cursor:pointer;transition:all 0.2s;font-weight:700;font-size:0.85rem;background:var(--paper);}
+.pay-method:hover,.pay-method.selected{border-color:var(--saffron);background:rgba(245,158,11,0.08);color:var(--saffron-dark);}
+.pay-method .mi{font-size:1.4rem;margin-bottom:5px;}
+.modal-btns{display:flex;gap:10px;}
+.btn-pay{flex:1;padding:13px;background:var(--green);color:#fff;border:none;border-radius:11px;font-family:var(--font);font-size:0.92rem;font-weight:800;cursor:pointer;transition:all 0.2s;}
+.btn-pay:hover{background:#15803d;}
+.btn-cancel-m{padding:13px 22px;background:var(--paper);color:var(--muted);border:1px solid var(--border);border-radius:11px;font-family:var(--font);font-size:0.92rem;font-weight:700;cursor:pointer;}
+#drivers{background:var(--paper);}
+.drivers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:22px;max-width:1200px;margin:0 auto;}
+.driver-card{background:var(--white);border:1px solid var(--border);border-radius:22px;overflow:hidden;transition:all 0.25s;}
+.driver-card:hover{transform:translateY(-7px);box-shadow:0 24px 60px rgba(0,0,0,0.11);}
+.driver-matatu{height:190px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;}
+.driver-plate{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#fff;border:3px solid #1f2937;border-radius:6px;font-family:var(--mono);font-size:0.82rem;font-weight:700;padding:4px 14px;letter-spacing:0.1em;color:#1f2937;box-shadow:0 4px 12px rgba(0,0,0,0.2);white-space:nowrap;}
+.driver-info{padding:18px 20px 22px;}
+.driver-name{font-family:var(--display);font-size:1.05rem;color:var(--ink);margin-bottom:3px;}
+.driver-route{font-size:0.8rem;color:var(--coast);font-weight:700;margin-bottom:10px;}
+.driver-tag{display:inline-flex;align-items:center;gap:5px;background:rgba(22,163,74,0.1);border:1px solid rgba(22,163,74,0.3);color:var(--green);padding:3px 11px;border-radius:999px;font-size:0.72rem;font-weight:800;}
+#map-section{background:var(--ink);color:#fff;padding:80px 40px;}
+#map{height:480px;border-radius:20px;overflow:hidden;border:3px solid rgba(245,158,11,0.3);}
+.map-legend{display:flex;gap:20px;margin-top:22px;flex-wrap:wrap;justify-content:center;}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:0.84rem;color:rgba(255,255,255,0.65);}
+.legend-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0;}
+#feedback{background:var(--white);}
+.feedback-wrap{max-width:780px;margin:0 auto;}
+.chat-window{background:var(--paper);border:1px solid var(--border);border-radius:18px;height:340px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:13px;margin-bottom:18px;scroll-behavior:smooth;}
+.chat-window::-webkit-scrollbar{width:4px;}
+.chat-window::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+.chat-msg{display:flex;gap:10px;align-items:flex-start;}
+.chat-msg.driver{flex-direction:row-reverse;}
+.chat-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:0.82rem;flex-shrink:0;}
+.chat-avatar.customer{background:rgba(14,165,233,0.12);color:var(--coast);border:1px solid rgba(14,165,233,0.25);}
+.chat-avatar.driver{background:rgba(245,158,11,0.12);color:var(--saffron-dark);border:1px solid rgba(245,158,11,0.25);}
+.chat-bubble{max-width:70%;padding:11px 15px;border-radius:16px;font-size:0.87rem;line-height:1.5;}
+.chat-msg:not(.driver) .chat-bubble{background:var(--white);border:1px solid var(--border);border-bottom-left-radius:3px;}
+.chat-msg.driver .chat-bubble{background:var(--saffron);color:var(--ink);border-bottom-right-radius:3px;}
+.chat-meta{font-size:0.67rem;color:var(--muted);margin-top:3px;}
+.chat-input-wrap{display:flex;gap:10px;}
+.chat-input{padding:12px 16px;border:1px solid var(--border);border-radius:11px;font-family:var(--font);font-size:0.88rem;outline:none;transition:border-color 0.2s,box-shadow 0.2s;background:var(--paper);}
+.chat-name-in{width:160px;flex-shrink:0;}
+.chat-msg-in{flex:1;}
+.chat-input:focus{border-color:var(--saffron);box-shadow:0 0 0 3px rgba(245,158,11,0.12);}
+.btn-send{padding:12px 22px;background:var(--saffron);color:var(--ink);border:none;border-radius:11px;font-family:var(--font);font-size:0.88rem;font-weight:800;cursor:pointer;transition:all 0.2s;flex-shrink:0;}
+.btn-send:hover{background:var(--saffron-dark);}
+#admin-panel{display:none;background:var(--paper);border:3px solid var(--saffron);border-radius:22px;padding:36px;margin:40px;}
+#admin-panel.show{display:block;}
+.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;}
+.admin-title{font-family:var(--display);font-size:1.5rem;color:var(--ink);}
+.btn-logout{padding:9px 20px;background:var(--red);color:#fff;border:none;border-radius:9px;font-family:var(--font);font-size:0.83rem;font-weight:800;cursor:pointer;}
+.admin-tabs{display:flex;gap:6px;margin-bottom:26px;border-bottom:2px solid var(--border);padding-bottom:0;}
+.admin-tab{padding:10px 20px;border:none;background:none;font-family:var(--font);font-size:0.86rem;font-weight:800;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all 0.2s;}
+.admin-tab.active{color:var(--saffron-dark);border-bottom-color:var(--saffron);}
+.admin-table{width:100%;border-collapse:collapse;font-size:0.83rem;}
+.admin-table th{background:var(--ink);color:#fff;padding:11px 15px;text-align:left;font-weight:700;}
+.admin-table th:first-child{border-radius:9px 0 0 9px;}
+.admin-table th:last-child{border-radius:0 9px 9px 0;}
+.admin-table td{padding:11px 15px;border-bottom:1px solid var(--border);color:var(--slate);}
+.admin-table tr:hover td{background:rgba(245,158,11,0.04);}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:0.7rem;font-weight:800;}
+.badge-green{background:rgba(22,163,74,0.1);color:var(--green);}
+.badge-blue{background:rgba(14,165,233,0.1);color:var(--coast);}
+.login-input{width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:11px;font-family:var(--font);font-size:0.92rem;outline:none;margin-bottom:13px;transition:border-color 0.2s;}
+.login-input:focus{border-color:var(--saffron);}
+.btn-login-do{width:100%;padding:13px;background:var(--ink);color:#fff;border:none;border-radius:11px;font-family:var(--font);font-size:0.92rem;font-weight:800;cursor:pointer;transition:all 0.2s;}
+.btn-login-do:hover{background:var(--saffron);color:var(--ink);}
+.login-error{color:var(--red);font-size:0.83rem;margin-bottom:11px;display:none;}
+footer{background:var(--ink2);color:#fff;padding:60px 40px 40px;}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:48px;max-width:1200px;margin:0 auto 44px;}
+.footer-brand{font-family:var(--display);font-size:1.35rem;color:var(--saffron);margin-bottom:11px;}
+.footer-desc{font-size:0.86rem;color:rgba(255,255,255,0.5);line-height:1.7;margin-bottom:18px;}
+.footer-contact p{font-size:0.83rem;color:rgba(255,255,255,0.55);margin-bottom:6px;}
+.footer-col h4{font-size:0.78rem;font-weight:800;letter-spacing:0.1em;text-transform:uppercase;color:rgba(255,255,255,0.35);margin-bottom:15px;}
+.footer-col a{display:block;font-size:0.86rem;color:rgba(255,255,255,0.55);margin-bottom:8px;text-decoration:none;cursor:pointer;transition:color 0.2s;}
+.footer-col a:hover{color:var(--saffron);}
+.footer-social{display:flex;gap:11px;margin-top:20px;}
+.social-btn{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.1);transition:all 0.2s;cursor:pointer;text-decoration:none;}
+.social-btn:hover{transform:translateY(-3px);box-shadow:0 8px 20px rgba(0,0,0,0.3);}
+.s-tw{background:rgba(29,161,242,0.15);color:#1da1f2;font-weight:900;font-size:1rem;font-family:sans-serif;}
+.s-tw:hover{background:#1da1f2;color:#fff;}
+.s-wa{background:rgba(37,211,102,0.15);color:#25d366;}
+.s-wa:hover{background:#25d366;color:#fff;}
+.s-fb{background:rgba(24,119,242,0.15);color:#1877f2;}
+.s-fb:hover{background:#1877f2;color:#fff;}
+.s-em{background:rgba(234,67,53,0.15);color:#ea4335;}
+.s-em:hover{background:#ea4335;color:#fff;}
+.footer-bottom{border-top:1px solid rgba(255,255,255,0.07);padding-top:26px;text-align:center;font-size:0.8rem;color:rgba(255,255,255,0.3);max-width:1200px;margin:0 auto;}
+.toast{position:fixed;bottom:28px;right:28px;background:var(--ink);color:#fff;padding:14px 22px;border-radius:13px;font-size:0.88rem;font-weight:700;box-shadow:0 8px 32px rgba(0,0,0,0.3);z-index:9999;transform:translateY(100px);opacity:0;transition:all 0.35s cubic-bezier(0.34,1.56,0.64,1);border-left:4px solid var(--saffron);max-width:300px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.mpesa-info{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:11px;padding:14px;margin-bottom:20px;font-size:0.83rem;color:#166534;text-align:left;display:none;}
+@media(max-width:768px){nav{padding:0 18px;}.nav-links{display:none;}section{padding:56px 20px;}.form-row{grid-template-columns:1fr;}.footer-grid{grid-template-columns:1fr;}.booking-card{padding:26px 20px;}.modal{padding:28px 20px;}.chat-input-wrap{flex-wrap:wrap;}.chat-name-in{width:100%;}}
+</style>
+</head>
+<body>
+
+<!-- MARQUEE -->
+<div class="marquee-bar">
+  <div class="marquee-inner">
+    <span>🚐 Welcome!! Welcome!! Mshila Group Transport Services Online Booking &nbsp;🌊&nbsp; Welcome!! Welcome!! Mshila Group Transport Services Online Booking &nbsp;🚐&nbsp; Welcome!! Welcome!! Mshila Group Transport Services Online Booking &nbsp;🌊&nbsp; Welcome!! Welcome!! Mshila Group Transport Services Online Booking</span>
+    <span>🚐 Welcome!! Welcome!! Mshila Group Transport Services Online Booking &nbsp;🌊&nbsp; Welcome!! Welcome!! Mshila Group Transport Services Online Booking &nbsp;🚐&nbsp; Welcome!! Welcome!! Mshila Group Transport Services Online Booking &nbsp;🌊&nbsp; Welcome!! Welcome!! Mshila Group Transport Services Online Booking</span>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">🚐 Mshila Uber <small>Transport Services</small></div>
+  <div class="nav-links">
+    <a onclick="goTo('hero')">Home</a>
+    <a onclick="goTo('routes')">Routes</a>
+    <a onclick="goTo('booking')">Book</a>
+    <a onclick="goTo('drivers')">Fleet</a>
+    <a onclick="goTo('map-section')">Map</a>
+    <a onclick="goTo('feedback')">Chat</a>
+    <a onclick="showLogin()" style="color:rgba(255,255,255,0.55);font-size:0.8rem;">🔐 Admin</a>
+    <a onclick="goTo('booking')" class="nav-cta">Book Now</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div id="hero" class="hero">
+  <div class="hero-badge">🌊 Coastal Kenya's #1 Matatu Booking Service</div>
+  <h1>Travel Coastal Kenya<br>with <em>Mshila</em></h1>
+  <p>Safe, affordable and reliable matatu services across Mombasa, Malindi, Kilifi, Diani, Watamu, Lamu and beyond. Book online in seconds.</p>
+  <div class="hero-btns">
+    <a onclick="goTo('booking')" class="btn btn-primary">🎟️ Book Your Seat</a>
+    <a onclick="goTo('routes')" class="btn btn-outline">📍 View All Routes</a>
+  </div>
+  <div class="hero-stats">
+    <div><div class="hero-stat-num">12+</div><div class="hero-stat-label">Routes</div></div>
+    <div><div class="hero-stat-num">8</div><div class="hero-stat-label">Drivers</div></div>
+    <div><div class="hero-stat-num">5,000+</div><div class="hero-stat-label">Passengers</div></div>
+    <div><div class="hero-stat-num">100%</div><div class="hero-stat-label">Safe Trips</div></div>
+  </div>
+</div>
+
+<!-- ROUTES -->
+<section id="routes">
+  <div class="section-header">
+    <div class="section-tag">🗺️ Our Routes</div>
+    <h2 class="section-title">Coastal Routes & Prices</h2>
+    <p class="section-sub">All prices in Kenyan Shillings (KES). Click a route to book instantly.</p>
+  </div>
+  <div class="routes-grid" id="routes-grid"></div>
+</section>
+
+<!-- BOOKING -->
+<section id="booking">
+  <div class="section-header">
+    <div class="section-tag" style="background:rgba(245,158,11,0.15);color:var(--saffron);">🎟️ Online Booking</div>
+    <h2 class="section-title" style="color:#fff;">Reserve Your Journey</h2>
+    <p class="section-sub" style="color:rgba(255,255,255,0.5);">Fill in your details and confirm with payment. Your seat is reserved instantly.</p>
+  </div>
+  <div class="booking-wrap">
+    <div class="booking-card">
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Full Name *</label><input class="form-input" id="b-name" placeholder="e.g. Amara Odhiambo"/></div>
+        <div class="form-group"><label class="form-label">Phone Number *</label><input class="form-input" id="b-phone" placeholder="07XX XXX XXX"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Email (Optional)</label><input class="form-input" id="b-email" type="email" placeholder="your@email.com"/></div>
+        <div class="form-group"><label class="form-label">Travel Date *</label><input class="form-input" id="b-date" type="date"/></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label class="form-label">Select Route *</label>
+          <select class="form-select" id="b-route" onchange="updatePrice()"><option value="">— Choose Route —</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">Number of Seats</label>
+          <select class="form-select" id="b-seats" onchange="updatePrice()">
+            <option value="1">1 Seat</option><option value="2">2 Seats</option><option value="3">3 Seats</option><option value="4">4 Seats</option><option value="5">5 Seats</option>
+          </select>
+        </div>
+      </div>
+      <div class="price-preview" id="price-preview">
+        <div class="price-preview-label">Total Cost</div>
+        <div class="price-preview-amount" id="pp-amount">KES 0</div>
+        <div style="font-size:0.78rem;color:rgba(255,255,255,0.4);margin-top:3px;" id="pp-breakdown"></div>
+      </div>
+      <button class="btn-submit" onclick="initiateBooking()">🎟️ Confirm Booking & Pay</button>
+    </div>
+  </div>
+</section>
+
+<!-- DRIVERS/FLEET -->
+<section id="drivers">
+  <div class="section-header">
+    <div class="section-tag">🚐 Our Fleet</div>
+    <h2 class="section-title">Meet Our Drivers</h2>
+    <p class="section-sub">Professional, licensed drivers with individually tagged matatus — each serving dedicated coastal routes.</p>
+  </div>
+  <div class="drivers-grid" id="drivers-grid"></div>
+</section>
+
+<!-- MAP -->
+<section id="map-section">
+  <div class="section-header">
+    <div class="section-tag" style="background:rgba(245,158,11,0.15);color:var(--saffron);">📍 Coverage Map</div>
+    <h2 class="section-title">Our Service Areas</h2>
+    <p class="section-sub" style="color:rgba(255,255,255,0.5);">Interactive map of all locations we serve along the Kenyan Coast.</p>
+  </div>
+  <div style="max-width:1100px;margin:0 auto;">
+    <div id="map"></div>
+    <div class="map-legend">
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;"></div>Main Terminal / Hub</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#0ea5e9;"></div>Major Town Stop</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#22c55e;"></div>Beach / Resort Destination</div>
+    </div>
+  </div>
+</section>
+
+<!-- FEEDBACK/CHAT -->
+<section id="feedback">
+  <div class="section-header">
+    <div class="section-tag">💬 Live Chat & Feedback</div>
+    <h2 class="section-title">Talk to Our Team</h2>
+    <p class="section-sub">Send feedback or ask questions. Our drivers and manager respond directly.</p>
+  </div>
+  <div class="feedback-wrap">
+    <div class="chat-window" id="chat-window"></div>
+    <div class="chat-input-wrap">
+      <input class="chat-input chat-name-in" id="chat-name" placeholder="Your name"/>
+      <input class="chat-input chat-msg-in" id="chat-msg" placeholder="Type your message..." onkeydown="if(event.key==='Enter')sendChat()"/>
+      <button class="btn-send" onclick="sendChat()">Send ✈️</button>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN PANEL (hidden until login) -->
+<div id="admin-panel">
+  <div class="admin-header">
+    <div><div class="admin-title">🔐 Manager Dashboard — Joseph Mshila</div><div style="font-size:0.83rem;color:var(--muted);margin-top:4px;">Full access · Drivers, Bookings & Records</div></div>
+    <button class="btn-logout" onclick="logout()">Logout</button>
+  </div>
+  <div class="admin-tabs">
+    <button class="admin-tab active" onclick="showTab('tab-drivers',this)">👤 Drivers & Records</button>
+    <button class="admin-tab" onclick="showTab('tab-bookings',this)">🎟️ Bookings</button>
+  </div>
+  <div id="tab-drivers" style="overflow-x:auto;">
+    <table class="admin-table"><thead><tr><th>Name</th><th>Email</th><th>National ID</th><th>Age</th><th>Route</th><th>Plate</th><th>Status</th></tr></thead><tbody id="admin-drivers-body"></tbody></table>
+  </div>
+  <div id="tab-bookings" style="display:none;overflow-x:auto;">
+    <table class="admin-table"><thead><tr><th>Booking ID</th><th>Customer</th><th>Phone</th><th>Route</th><th>Seats</th><th>Date</th><th>Total</th><th>Status</th></tr></thead><tbody id="admin-bookings-body"></tbody></table>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-brand">🚐 Mshila Uber Transport</div>
+      <p class="footer-desc">Coastal Kenya's most trusted matatu booking service. Connecting Mombasa, Malindi, Kilifi, Diani, Watamu, Lamu and beyond — safely and affordably since 2020.</p>
+      <div class="footer-contact">
+        <p>📞 &nbsp;0701 927 320</p>
+        <p>📧 &nbsp;josephondo68@gmail.com</p>
+        <p>📍 &nbsp;Mombasa CBD, Kenya</p>
+        <p>👤 &nbsp;Manager: Joseph Mshila</p>
+      </div>
+      <div class="footer-social">
+        <a class="social-btn s-tw" href="https://twitter.com" target="_blank" title="Twitter/X">𝕏</a>
+        <a class="social-btn s-wa" href="https://wa.me/254701927320" target="_blank" title="WhatsApp">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        </a>
+        <a class="social-btn s-fb" href="https://facebook.com" target="_blank" title="Facebook">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
+        </a>
+        <a class="social-btn s-em" href="mailto:josephondo68@gmail.com" title="Email">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22,4 12,13 2,4"/></svg>
+        </a>
+      </div>
+    </div>
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <a onclick="goTo('routes')">Routes & Prices</a>
+      <a onclick="goTo('booking')">Book a Seat</a>
+      <a onclick="goTo('drivers')">Our Fleet</a>
+      <a onclick="goTo('map-section')">Coverage Map</a>
+      <a onclick="goTo('feedback')">Feedback</a>
+    </div>
+    <div class="footer-col">
+      <h4>Popular Routes</h4>
+      <a>Mombasa → Malindi &nbsp;KES 650</a>
+      <a>Mombasa → Kilifi &nbsp;KES 350</a>
+      <a>Mombasa → Diani &nbsp;KES 300</a>
+      <a>Mombasa → Watamu &nbsp;KES 700</a>
+      <a>Mombasa → Lamu &nbsp;KES 1,200</a>
+      <a>Mombasa → Kwale &nbsp;KES 280</a>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    © 2024 Mshila Uber Transport Services · Managed by <strong style="color:var(--saffron);">Joseph Mshila</strong> · Mombasa, Kenya<br>
+    <span style="color:var(--saffron);">📞 0701 927 320</span> &nbsp;·&nbsp; <span style="color:var(--saffron);">📧 josephondo68@gmail.com</span>
+  </div>
+</footer>
+
+<!-- PAYMENT MODAL -->
+<div class="modal-overlay" id="modal-pay">
+  <div class="modal">
+    <div class="modal-icon">💳</div>
+    <h2>Complete Payment</h2>
+    <p>Choose your payment method to confirm your seat reservation.</p>
+    <div class="modal-amount">
+      <div class="modal-amount-label">Total Amount Due</div>
+      <div class="modal-amount-value" id="modal-amount-val">KES 0</div>
+      <div style="font-size:0.78rem;color:var(--muted);margin-top:4px;" id="modal-route-info"></div>
+    </div>
+    <div class="modal-methods">
+      <div class="pay-method" onclick="pickMethod(this,'mpesa')"><div class="mi">📱</div>M-Pesa</div>
+      <div class="pay-method" onclick="pickMethod(this,'airtel')"><div class="mi">📲</div>Airtel Money</div>
+      <div class="pay-method" onclick="pickMethod(this,'bank')"><div class="mi">🏦</div>Bank Transfer</div>
+      <div class="pay-method" onclick="pickMethod(this,'cash')"><div class="mi">💵</div>Pay on Board</div>
+    </div>
+    <div class="mpesa-info" id="mpesa-info">
+      📱 <strong>M-Pesa Instructions</strong><br><br>
+      Paybill Number: <strong>123456</strong><br>
+      Account Name: <strong>MSHILA</strong><br>
+      Amount: <strong id="mpesa-amt"></strong><br><br>
+      Send payment then click Confirm below.
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel-m" onclick="closeModal('modal-pay')">Cancel</button>
+      <button class="btn-pay" onclick="confirmPayment()">✅ Confirm Payment</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="modal-success">
+  <div class="modal">
+    <div class="modal-icon">🎉</div>
+    <h2>Booking Confirmed!</h2>
+    <p>Your seat is reserved. You'll receive a confirmation on your phone shortly.</p>
+    <div style="background:var(--paper);border-radius:13px;padding:18px;margin-bottom:22px;text-align:left;font-size:0.86rem;" id="booking-summary"></div>
+    <button class="btn-pay" style="width:100%;" onclick="closeModal('modal-success')">✅ Done</button>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="modal-login">
+  <div class="modal" style="max-width:390px;">
+    <div class="modal-icon">🔐</div>
+    <h2>Manager Login</h2>
+    <p style="margin-bottom:22px;">Restricted to Joseph Mshila — Manager only.</p>
+    <div class="login-error" id="login-err">❌ Incorrect email or password.</div>
+    <input class="login-input" id="l-email" type="email" placeholder="josephondo68@gmail.com"/>
+    <input class="login-input" id="l-pass" type="password" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <div style="display:flex;gap:10px;">
+      <button class="btn-cancel-m" onclick="closeModal('modal-login')" style="flex:1;padding:13px;">Cancel</button>
+      <button class="btn-login-do" onclick="doLogin()" style="flex:2;">Login →</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const API="http://localhost:4000";
+let authToken=null,payMethod=null,bookingData=null;
+
+const ROUTES=[
+  {id:"r1",from:"Mombasa",to:"Malindi",price:650,duration:"2h 30m",distance:"120km"},
+  {id:"r2",from:"Mombasa",to:"Watamu",price:700,duration:"2h 45m",distance:"130km"},
+  {id:"r3",from:"Mombasa",to:"Kilifi",price:350,duration:"1h 15m",distance:"60km"},
+  {id:"r4",from:"Mombasa",to:"Diani",price:300,duration:"1h",distance:"35km"},
+  {id:"r5",from:"Mombasa",to:"Kwale",price:280,duration:"1h",distance:"32km"},
+  {id:"r6",from:"Mombasa",to:"Lamu",price:1200,duration:"5h",distance:"220km"},
+  {id:"r7",from:"Mombasa",to:"Shimba Hills",price:320,duration:"1h 20m",distance:"40km"},
+  {id:"r8",from:"Malindi",to:"Watamu",price:150,duration:"30m",distance:"20km"},
+  {id:"r9",from:"Kilifi",to:"Malindi",price:350,duration:"1h 15m",distance:"60km"},
+  {id:"r10",from:"Diani",to:"Ukunda",price:80,duration:"15m",distance:"8km"},
+  {id:"r11",from:"Mombasa",to:"Voi",price:500,duration:"2h",distance:"150km"},
+  {id:"r12",from:"Mombasa",to:"Msambweni",price:260,duration:"55m",distance:"50km"},
+];
+
+const DRIVERS=[
+  {id:"d1",name:"John Otieno",  plate:"KDA 123A",route:"Mombasa – Malindi",     col:"#f59e0b",bg:"#fef3c7"},
+  {id:"d2",name:"James Kamau",  plate:"KDB 456B",route:"Malindi – Watamu",       col:"#0ea5e9",bg:"#e0f2fe"},
+  {id:"d3",name:"Peter Omondi", plate:"KDC 789C",route:"Mombasa – Kilifi",       col:"#7c3aed",bg:"#ede9fe"},
+  {id:"d4",name:"Andrew Mwangi",plate:"KDD 012D",route:"Kilifi – Malindi",       col:"#16a34a",bg:"#dcfce7"},
+  {id:"d5",name:"Jane Akinyi",  plate:"KDE 345E",route:"Mombasa – Diani",        col:"#ec4899",bg:"#fce7f3"},
+  {id:"d6",name:"June Wanjiku", plate:"KDF 678F",route:"Diani – Ukunda",         col:"#f97316",bg:"#ffedd5"},
+  {id:"d7",name:"Micah Njoroge",plate:"KDG 901G",route:"Mombasa – Kwale",        col:"#dc2626",bg:"#fee2e2"},
+  {id:"d8",name:"Isaiah Mutua", plate:"KDH 234H",route:"Mombasa – Shimba Hills", col:"#0891b2",bg:"#cffafe"},
+];
+
+const LOCATIONS=[
+  {n:"Mombasa Bus Terminal",lat:-4.0435,lng:39.6682,t:"hub",d:"Main departure point"},
+  {n:"Malindi Stage",lat:-3.2138,lng:40.1169,t:"major",d:"Malindi town centre"},
+  {n:"Kilifi Stage",lat:-3.6305,lng:39.8499,t:"major",d:"Kilifi bridge area"},
+  {n:"Watamu",lat:-3.3553,lng:40.0165,t:"beach",d:"Beach resort stop"},
+  {n:"Diani Beach",lat:-4.2810,lng:39.5810,t:"beach",d:"South Coast beach"},
+  {n:"Ukunda Junction",lat:-4.2854,lng:39.5704,t:"major",d:"Ukunda town"},
+  {n:"Kwale Town",lat:-4.1732,lng:39.4521,t:"major",d:"Kwale county HQ"},
+  {n:"Lamu Island",lat:-2.2696,lng:40.9020,t:"beach",d:"Historic island stop"},
+  {n:"Shimba Hills Gate",lat:-4.2400,lng:39.4500,t:"major",d:"Nature reserve entry"},
+  {n:"Msambweni",lat:-4.4700,lng:39.4900,t:"beach",d:"South Coast stop"},
+  {n:"Voi",lat:-3.3960,lng:38.5566,t:"major",d:"Inland route stop"},
+];
+
+function goTo(id){document.getElementById(id)?.scrollIntoView({behavior:"smooth"});}
+function showToast(m,d=3500){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),d);}
+function closeModal(id){document.getElementById(id).classList.remove("show");}
+function openModal(id){document.getElementById(id).classList.add("show");}
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+// ROUTES
+function renderRoutes(){
+  const g=document.getElementById("routes-grid"),s=document.getElementById("b-route");
+  g.innerHTML="";s.innerHTML='<option value="">— Choose Route —</option>';
+  ROUTES.forEach(r=>{
+    g.innerHTML+=`<div class="route-card" onclick="pickRoute('${r.id}')">
+      <div class="route-header">
+        <div class="route-cities">${r.from} <span>→</span> ${r.to}</div>
+        <div class="route-price">KES ${r.price.toLocaleString()}</div>
+      </div>
+      <div class="route-meta"><span>⏱ ${r.duration}</span><span>📍 ${r.distance}</span></div>
+      <button class="btn-book-route">Book This Route →</button>
+    </div>`;
+    s.innerHTML+=`<option value="${r.id}">${r.from} → ${r.to} (KES ${r.price.toLocaleString()})</option>`;
+  });
+}
+function pickRoute(id){document.getElementById("b-route").value=id;updatePrice();goTo("booking");}
+function updatePrice(){
+  const rid=document.getElementById("b-route").value;
+  const seats=parseInt(document.getElementById("b-seats").value)||1;
+  const r=ROUTES.find(x=>x.id===rid);
+  const pp=document.getElementById("price-preview");
+  if(!r){pp.classList.remove("show");return;}
+  const tot=r.price*seats;
+  document.getElementById("pp-amount").textContent=`KES ${tot.toLocaleString()}`;
+  document.getElementById("pp-breakdown").textContent=`${seats} seat${seats>1?"s":""} × KES ${r.price.toLocaleString()} per seat`;
+  pp.classList.add("show");
+}
+
+// BOOKING
+function initiateBooking(){
+  const name=document.getElementById("b-name").value.trim();
+  const phone=document.getElementById("b-phone").value.trim();
+  const date=document.getElementById("b-date").value;
+  const rid=document.getElementById("b-route").value;
+  const seats=parseInt(document.getElementById("b-seats").value)||1;
+  if(!name||!phone||!date||!rid){showToast("⚠️ Please fill in all required fields.");return;}
+  const r=ROUTES.find(x=>x.id===rid);
+  bookingData={name,phone,email:document.getElementById("b-email").value,route:r,seats,date,total:r.price*seats};
+  document.getElementById("modal-amount-val").textContent=`KES ${bookingData.total.toLocaleString()}`;
+  document.getElementById("modal-route-info").textContent=`${r.from} → ${r.to} · ${seats} seat${seats>1?"s":""} · ${date}`;
+  openModal("modal-pay");
+}
+function pickMethod(el,m){
+  document.querySelectorAll(".pay-method").forEach(x=>x.classList.remove("selected"));
+  el.classList.add("selected");payMethod=m;
+  const mi=document.getElementById("mpesa-info");
+  if(m==="mpesa"){mi.style.display="block";document.getElementById("mpesa-amt").textContent=`KES ${bookingData?.total?.toLocaleString()}`;}
+  else{mi.style.display="none";}
+}
+async function confirmPayment(){
+  if(!payMethod){showToast("⚠️ Please select a payment method.");return;}
+  try{
+    const res=await fetch(`${API}/api/book`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...bookingData,route:bookingData.route.id,paymentMethod:payMethod})});
+    const data=await res.json();
+    if(data.success)finishBooking(data.booking.id);
+    else showToast("❌ Booking failed. Please try again.");
+  }catch(e){finishBooking("BK"+Date.now());}
+}
+function finishBooking(bid){
+  closeModal("modal-pay");
+  const d=bookingData;
+  document.getElementById("booking-summary").innerHTML=`
+    <div style="display:grid;gap:8px;">
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted)">Booking ID</span><strong>${bid}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted)">Passenger</span><strong>${esc(d.name)}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted)">Route</span><strong>${d.route.from} → ${d.route.to}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted)">Date</span><strong>${d.date}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted)">Seats</span><strong>${d.seats}</strong></div>
+      <div style="display:flex;justify-content:space-between;"><span style="color:var(--muted)">Payment</span><strong>${payMethod?.toUpperCase()}</strong></div>
+      <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:8px;margin-top:4px;"><span style="color:var(--muted)">Total</span><strong style="color:#16a34a;font-size:1.1rem;">KES ${d.total.toLocaleString()}</strong></div>
+    </div>`;
+  openModal("modal-success");
+  ["b-name","b-phone","b-email","b-date"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("b-route").value="";
+  document.getElementById("price-preview").classList.remove("show");
+}
+
+// DRIVERS
+function matatuSVG(d){
+  return`<svg viewBox="0 0 320 200" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <defs>
+    <linearGradient id="s${d.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${d.bg}"/><stop offset="100%" stop-color="${d.col}18"/></linearGradient>
+    <linearGradient id="b${d.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${d.col}"/><stop offset="100%" stop-color="${d.col}bb"/></linearGradient>
+  </defs>
+  <rect width="320" height="200" fill="url(#s${d.id})"/>
+  <!-- Sky details -->
+  <circle cx="260" cy="40" r="30" fill="${d.col}18"/>
+  <circle cx="290" cy="25" r="18" fill="${d.col}12"/>
+  <!-- Road -->
+  <rect x="0" y="155" width="320" height="45" fill="#1f2937"/>
+  <rect x="0" y="152" width="320" height="5" fill="#374151"/>
+  <rect x="25" y="172" width="35" height="4" fill="#fbbf24" rx="2"/>
+  <rect x="140" y="172" width="35" height="4" fill="#fbbf24" rx="2"/>
+  <rect x="255" y="172" width="35" height="4" fill="#fbbf24" rx="2"/>
+  <!-- Body -->
+  <rect x="28" y="88" width="264" height="72" rx="13" fill="url(#b${d.id})"/>
+  <!-- Roof -->
+  <rect x="38" y="76" width="244" height="18" rx="9" fill="${d.col}"/>
+  <rect x="48" y="70" width="224" height="9" rx="5" fill="${d.col}dd"/>
+  <!-- Windows -->
+  <rect x="44" y="97" width="36" height="26" rx="5" fill="#bfdbfe" opacity="0.92"/>
+  <rect x="92" y="97" width="36" height="26" rx="5" fill="#bfdbfe" opacity="0.92"/>
+  <rect x="140" y="97" width="36" height="26" rx="5" fill="#bfdbfe" opacity="0.92"/>
+  <rect x="188" y="97" width="36" height="26" rx="5" fill="#bfdbfe" opacity="0.92"/>
+  <rect x="240" y="93" width="38" height="30" rx="5" fill="#e0f2fe" opacity="0.95"/>
+  <!-- Stripe -->
+  <rect x="28" y="136" width="264" height="7" rx="3" fill="#fff" opacity="0.18"/>
+  <!-- Door -->
+  <rect x="44" y="124" width="36" height="35" rx="4" fill="${d.col}aa"/>
+  <circle cx="78" cy="142" r="3" fill="#fff" opacity="0.6"/>
+  <!-- Lights -->
+  <ellipse cx="292" cy="130" rx="11" ry="8" fill="#fef08a"/>
+  <ellipse cx="292" cy="130" rx="6" ry="5" fill="#fbbf24"/>
+  <rect x="30" y="127" width="10" height="14" rx="3" fill="#fca5a5"/>
+  <!-- Wheels -->
+  <circle cx="80" cy="157" r="19" fill="#111827"/>
+  <circle cx="80" cy="157" r="12" fill="#374151"/>
+  <circle cx="80" cy="157" r="5" fill="#9ca3af"/>
+  <circle cx="240" cy="157" r="19" fill="#111827"/>
+  <circle cx="240" cy="157" r="12" fill="#374151"/>
+  <circle cx="240" cy="157" r="5" fill="#9ca3af"/>
+  <!-- Name banner -->
+  <rect x="88" y="74" width="145" height="17" rx="4" fill="#fff" opacity="0.92"/>
+  <text x="160" y="86" font-family="Righteous,serif" font-size="9.5" fill="${d.col}" text-anchor="middle" font-weight="bold">MSHILA TRANSPORT</text>
+  <!-- Driver initial badge -->
+  <circle cx="262" cy="105" r="10" fill="#fff" opacity="0.25"/>
+  <text x="262" y="109" font-family="Nunito,sans-serif" font-size="9" fill="#fff" text-anchor="middle" font-weight="900">${d.name[0]}</text>
+  </svg>`;
+}
+
+function renderDrivers(){
+  const g=document.getElementById("drivers-grid");g.innerHTML="";
+  DRIVERS.forEach(d=>{
+    g.innerHTML+=`<div class="driver-card">
+      <div class="driver-matatu" style="background:${d.bg};">
+        ${matatuSVG(d)}
+        <div class="driver-plate">${d.plate}</div>
+      </div>
+      <div class="driver-info">
+        <div class="driver-name">${d.name}</div>
+        <div class="driver-route">📍 ${d.route}</div>
+        <span class="driver-tag">✅ Active Driver</span>
+      </div>
+    </div>`;
+  });
+}
+
+// MAP
+function initMap(){
+  const map=L.map("map").setView([-3.8,39.9],9);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap contributors",maxZoom:18}).addTo(map);
+  const icons={
+    hub:L.divIcon({className:"",html:'<div style="width:20px;height:20px;border-radius:50%;background:#f59e0b;border:3px solid #fff;box-shadow:0 2px 10px rgba(245,158,11,0.5);"></div>',iconSize:[20,20],iconAnchor:[10,10]}),
+    major:L.divIcon({className:"",html:'<div style="width:15px;height:15px;border-radius:50%;background:#0ea5e9;border:3px solid #fff;box-shadow:0 2px 8px rgba(14,165,233,0.4);"></div>',iconSize:[15,15],iconAnchor:[7,7]}),
+    beach:L.divIcon({className:"",html:'<div style="width:15px;height:15px;border-radius:50%;background:#22c55e;border:3px solid #fff;box-shadow:0 2px 8px rgba(34,197,94,0.4);"></div>',iconSize:[15,15],iconAnchor:[7,7]}),
+  };
+  LOCATIONS.forEach(loc=>{
+    L.marker([loc.lat,loc.lng],{icon:icons[loc.t]}).addTo(map)
+      .bindPopup(`<strong style="font-size:0.9rem;">${loc.n}</strong><br><span style="color:#64748b;font-size:0.82rem;">${loc.d}</span>`);
+  });
+  // Draw route lines
+  const hubs=LOCATIONS.filter(l=>l.t==="hub"||l.t==="major"||l.t==="beach");
+  L.polyline(hubs.map(h=>[h.lat,h.lng]),{color:"#f59e0b",weight:2,opacity:0.4,dashArray:"6,8"}).addTo(map);
+}
+
+// CHAT
+let chatMsgs=[];
+function renderChat(){
+  const w=document.getElementById("chat-window");w.innerHTML="";
+  if(!chatMsgs.length){w.innerHTML='<div style="text-align:center;color:var(--muted);font-size:0.88rem;margin:auto;padding-top:40px;">👋 No messages yet. Send the first message!</div>';return;}
+  chatMsgs.forEach(appendMsg);
+}
+function appendMsg(m){
+  const w=document.getElementById("chat-window");
+  const ph=w.querySelector("[data-ph]");if(ph)ph.remove();
+  const isD=m.type==="driver";
+  const el=document.createElement("div");
+  el.className=`chat-msg${isD?" driver":""}`;
+  el.innerHTML=`<div class="chat-avatar ${isD?"driver":"customer"}">${esc((m.name||"?")[0].toUpperCase())}</div>
+    <div><div class="chat-bubble">${esc(m.message)}</div><div class="chat-meta">${esc(m.name)} · ${m.time||"now"}</div></div>`;
+  w.appendChild(el);w.scrollTop=w.scrollHeight;
+}
+function sendChat(){
+  const name=document.getElementById("chat-name").value.trim();
+  const msg=document.getElementById("chat-msg").value.trim();
+  if(!name||!msg){showToast("⚠️ Please enter your name and message.");return;}
+  const m={name,message:msg,type:"customer",time:new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+  chatMsgs.push(m);appendMsg(m);
+  document.getElementById("chat-msg").value="";showToast("✅ Message sent!");
+}
+
+// ADMIN
+function showLogin(){openModal("modal-login");document.getElementById("login-err").style.display="none";}
+async function doLogin(){
+  const email=document.getElementById("l-email").value.trim();
+  const pass=document.getElementById("l-pass").value;
+  const err=document.getElementById("login-err");
+  let ok=false;
+  try{
+    const res=await fetch(`${API}/api/login`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email,password:pass})});
+    const data=await res.json();
+    if(data.token){authToken=data.token;ok=true;}
+  }catch(e){
+    if(email==="josephondo68@gmail.com"&&pass==="MshilaAdmin2024!"){authToken="demo";ok=true;}
+  }
+  if(ok){closeModal("modal-login");showAdmin();}
+  else{err.style.display="block";}
+}
+function showAdmin(){
+  const p=document.getElementById("admin-panel");p.classList.add("show");p.scrollIntoView({behavior:"smooth"});
+  loadDriversAdmin();loadBookingsAdmin();
+}
+const DEMO_DRIVERS=[
+  {name:"John Otieno",  email:"john@mshila.co.ke",  nationalId:"23456781",age:34,route:"Mombasa – Malindi",     plate:"KDA 123A",status:"active"},
+  {name:"James Kamau",  email:"james@mshila.co.ke", nationalId:"34567892",age:29,route:"Malindi – Watamu",      plate:"KDB 456B",status:"active"},
+  {name:"Peter Omondi", email:"peter@mshila.co.ke", nationalId:"45678903",age:41,route:"Mombasa – Kilifi",      plate:"KDC 789C",status:"active"},
+  {name:"Andrew Mwangi",email:"andrew@mshila.co.ke",nationalId:"56789014",age:36,route:"Kilifi – Malindi",      plate:"KDD 012D",status:"active"},
+  {name:"Jane Akinyi",  email:"jane@mshila.co.ke",  nationalId:"67890125",age:27,route:"Mombasa – Diani",       plate:"KDE 345E",status:"active"},
+  {name:"June Wanjiku", email:"june@mshila.co.ke",  nationalId:"78901236",age:31,route:"Diani – Ukunda",        plate:"KDF 678F",status:"active"},
+  {name:"Micah Njoroge",email:"micah@mshila.co.ke", nationalId:"89012347",age:38,route:"Mombasa – Kwale",       plate:"KDG 901G",status:"active"},
+  {name:"Isaiah Mutua", email:"isaiah@mshila.co.ke",nationalId:"90123458",age:33,route:"Mombasa – Shimba Hills",plate:"KDH 234H",status:"active"},
+];
+async function loadDriversAdmin(){
+  let drivers=DEMO_DRIVERS;
+  try{const res=await fetch(`${API}/api/admin/drivers`,{headers:{Authorization:`Bearer ${authToken}`}});if(res.ok)drivers=await res.json();}catch(e){}
+  document.getElementById("admin-drivers-body").innerHTML=drivers.map(d=>`
+    <tr><td><strong>${d.name}</strong></td><td>${d.email}</td>
+    <td><span style="font-family:var(--mono);font-size:0.8rem;">${d.nationalId}</span></td>
+    <td>${d.age}</td><td>${d.route}</td>
+    <td><span class="badge badge-blue">${d.plate}</span></td>
+    <td><span class="badge badge-green">✅ ${d.status}</span></td></tr>`).join("");
+}
+async function loadBookingsAdmin(){
+  const tbody=document.getElementById("admin-bookings-body");
+  try{
+    const res=await fetch(`${API}/api/admin/bookings`,{headers:{Authorization:`Bearer ${authToken}`}});
+    if(res.ok){const bks=await res.json();
+      tbody.innerHTML=!bks.length?'<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">No bookings yet.</td></tr>':
+        bks.map(b=>`<tr><td style="font-family:var(--mono);font-size:0.78rem;">${b.id}</td><td><strong>${esc(b.name)}</strong></td><td>${esc(b.phone)}</td><td>${b.route?.from} → ${b.route?.to}</td><td>${b.seats}</td><td>${b.date}</td><td><strong style="color:#16a34a;">KES ${b.totalCost?.toLocaleString()}</strong></td><td><span class="badge badge-green">✅ ${b.status}</span></td></tr>`).join("");
+    }
+  }catch(e){tbody.innerHTML='<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:24px;">Start the backend to see live bookings.</td></tr>';}
+}
+function showTab(id,btn){
+  document.querySelectorAll("#admin-panel > div[id^='tab-']").forEach(t=>t.style.display="none");
+  document.querySelectorAll(".admin-tab").forEach(b=>b.classList.remove("active"));
+  document.getElementById(id).style.display="block";btn.classList.add("active");
+}
+function logout(){document.getElementById("admin-panel").classList.remove("show");authToken=null;showToast("👋 Logged out.");}
+
+// INIT
+document.addEventListener("DOMContentLoaded",()=>{
+  renderRoutes();renderDrivers();initMap();renderChat();
+  document.getElementById("b-date").min=new Date().toISOString().split("T")[0];
+  // Welcome chat message
+  setTimeout(()=>{
+    chatMsgs.push({name:"Joseph Mshila",message:"Welcome to Mshila Transport! Book your seat online or ask us anything. We serve all coastal routes. 🚐🌊",type:"driver",time:"Now"});
+    renderChat();
+  },600);
+});
+</script>
+</body>
+</html>
